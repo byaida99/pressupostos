@@ -92,6 +92,19 @@ const Imprimir = (() => {
       .map(h => `${dec(Catalogo.numero(h.cantidad), 0)} × ${h.nombre || h.producto}`).join(' · ');
   }
 
+  // Filas del PDF del cliente como datos, para el ERP
+  function lineasCliente(pres, res, cat) {
+    const lineas = [];
+    pres.muebles.forEach((mu, m) => {
+      const rm = res.muebles[m];
+      if (mu.activo === false || (!rm.precio && !rm.acabadoTotal)) return;
+      const nombre = nombreMueble(mu, m), herr = herrajesDe(mu);
+      lineas.push({ descripcion: nombre, materiales: [materialesDe(mu, cat), herr && `Herrajes: ${herr}`].filter(Boolean).join(' · '), importe: rm.precio });
+      if (rm.acabadoTotal > 0) lineas.push({ descripcion: 'Acabado superficial (lacado / barnizado), opcional', materiales: nombre, importe: rm.acabadoTotal });
+    });
+    return lineas;
+  }
+
   function htmlCliente(pres, res, cat) {
     const p = cat.parametros;
     const vence = p.validezDias && pres.fecha
@@ -383,5 +396,5 @@ const Imprimir = (() => {
     imprimir(html, nombreArchivo(pres, 'detalle'));
   }
 
-  return { cliente, pdfCliente, anadirPlanos, completo, nombreArchivo };
+  return { cliente, lineasCliente, pdfCliente, anadirPlanos, completo, nombreArchivo };
 })();

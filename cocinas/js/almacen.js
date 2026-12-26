@@ -270,9 +270,17 @@ const Almacen = (() => {
     return { pres, fecha: f.lastModified };
   }
 
+  // --- Conexión con el ERP: la clave está junto al programa y vale para todos los ordenadores ---
+  const ARCHIVO_CLAVE_ERP = 'erp_clave.txt';
+  async function leerClaveErp() {
+    try { return (await (await (await (await carpetaPrograma()).getFileHandle(ARCHIVO_CLAVE_ERP)).getFile()).text()).trim(); }
+    catch (e) { return ''; }
+  }
+  async function guardarClaveErp(clave) { await escribir(await carpetaPrograma(), ARCHIVO_CLAVE_ERP, clave); }
+
   return {
     soportado, recuperarCarpeta, pedirPermiso, elegirCarpeta, nombreCarpeta,
-    leerCatalogo, leerComoDataUrl, listar, guardar, guardarPdf, tienePdf, abrir, nombreBase,
+    leerClaveErp, guardarClaveErp, leerCatalogo, leerComoDataUrl, listar, guardar, guardarPdf, tienePdf, abrir, nombreBase,
     ARCHIVO_CATALOGO, PROGRAMA, CARPETA_APP, PRESUPUESTOS, SIN_CODIGO
   };
 })();
