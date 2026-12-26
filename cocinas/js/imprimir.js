@@ -59,6 +59,22 @@ const Imprimir = (() => {
 
   const unidad = (l, cat) => l.clase === 'pieza' && Catalogo.pieza(cat, l.codigo)?.unidad === 'ml' ? 'ml' : 'ud';
 
+  // Filas del PDF del cliente como datos, para el ERP
+  function lineasCliente(pres, res, cat) {
+    const cant = (n, ud) => `${dec(n, ud === 'ml' ? 2 : 0)} ${ud}`;
+    const lineas = [];
+    GRUPOS.forEach(([clave]) => pres.lineas.forEach((l, i) => {
+      const r = res.lineas[i];
+      if (grupoDe(l, cat) !== clave || !(r.total > 0)) return;
+      const d = descripcion(l, r, cat);
+      lineas.push({ descripcion: d.nombre, materiales: [cant(r.cantidad, unidad(l, cat)), d.sub, l.nota].filter(Boolean).join(' · '), importe: r.total });
+    }));
+    (pres.extras || []).forEach((e, i) => {
+      if (res.extras[i] > 0) lineas.push({ descripcion: e.nombre || 'Extra', materiales: cant(Catalogo.numero(e.cantidad), 'ud'), importe: res.extras[i] });
+    });
+    return lineas;
+  }
+
   function htmlCliente(pres, res, cat) {
     const p = cat.parametros;
     const validez = p.validezDias ? `${dec(p.validezDias, 0)} días` : '';
@@ -270,5 +286,5 @@ const Imprimir = (() => {
     imprimir(html, nombreArchivo(pres, 'detalle'));
   }
 
-  return { cliente, htmlCliente, pdfCliente, completo, nombreArchivo, descripcion, composicion, textoAcabado, GRUPOS, grupoDe };
+  return { cliente, lineasCliente, htmlCliente, pdfCliente, completo, nombreArchivo, descripcion, composicion, textoAcabado, GRUPOS, grupoDe };
 })();

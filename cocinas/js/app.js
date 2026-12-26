@@ -422,6 +422,11 @@ const App = (() => {
         marcarCambios(); pintarTodo();
         return notificar('Presupuesto pasado a los precios actuales.');
       case 'importar-json': return $('#archivo-json').click();
+      case 'conectar-erp':
+        if (!modoCarpeta) return alert('Para conectar con el ERP, abre la app con la carpeta del NAS.');
+        try { const t = await Erp.conectar(); if (t) notificar(t); }
+        catch (e) { alert('No se ha podido conectar con el ERP: ' + e.message); }
+        return;
       case 'cambiar-carpeta':
         if (!Almacen.soportado) return alert('Este navegador no permite elegir carpetas. Usa Chrome o Edge.');
         try { await Almacen.elegirCarpeta(); await cargarCatalogo(); modoCarpeta = true; notificar('Carpeta: ' + Almacen.nombreCarpeta()); }
@@ -512,6 +517,7 @@ const App = (() => {
       return Imprimir.cliente(pres, res, c);
     }
     const url = URL.createObjectURL(blob);
+    const datosErp = Erp.datosDe(pres, res, c, Imprimir.lineasCliente(pres, res, c));
     if (!modoCarpeta) {
       const a = document.createElement('a');
       a.href = url; a.download = Imprimir.nombreArchivo(pres) + '.pdf'; a.click();
@@ -519,7 +525,10 @@ const App = (() => {
     }
     try {
       const ruta = await Almacen.guardarPdf(pres, blob);
-      notificar(`PDF guardado en ${ruta}${nuevaVersion ? ' (versión nueva, con su .json)' : ''}`, { texto: 'Abrir PDF', url });
+      const aviso = `PDF guardado en ${ruta}${nuevaVersion ? ' (versión nueva, con su .json)' : ''}`;
+      const enlace = { texto: 'Abrir PDF', url };
+      notificar(`${aviso}. Enviando al ERP…`, enlace);
+      notificar(`${aviso}. ${await Erp.enviar(datosErp, blob)}`, enlace);
     } catch (e) {
       alert('No se ha podido guardar el PDF: ' + e.message + '\n\n¿Está conectado el NAS?');
     }
@@ -634,6 +643,7 @@ const App = (() => {
     await cargarCatalogo();
     modoCarpeta = true;
     arrancarApp();
+    Erp.reintentar().then(t => { if (t) notificar(t); });
   }
 
   function sinCarpeta() {
